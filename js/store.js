@@ -16,13 +16,13 @@ export function clean(raw) {
     picks: map(raw.picks, (x, k) => typeof x === 'string' && /^\d+\.\w+$/.test(k) && week(k.split('.')[0]) && Object.hasOwn(T.lib, k.split('.')[1])), added,
     skills: Array.isArray(raw.skills) ? raw.skills.filter(k => obj(k) && /^\w+$/.test(k.id) && str(k.title, 40)).map(k => ({ id: k.id, title: str(k.title, 40), from: num(k.from, 0), to: k.to === null ? null : num(k.to, null) })) : f.skills };
 }
-/** { data, note }. A record that can't be read is set aside, never thrown away */
+/** { data, note, locked }. locked = don't save, it would overwrite the only copy. A record that can't be read is set aside, never thrown away */
 export function load(box = localStorage) {
   let s = null; try { s = box.getItem(KEY); } catch { return { data: null, note: 'This browser is blocking saving. Ticks will be lost when you close the page.' }; }
   if (s === null) return { data: null, note: '' };
   try { const d = clean(JSON.parse(s)); if (d) return { data: d, note: '' }; } catch { /* set aside below */ }
-  try { box.setItem(KEY + '.unreadable', s); } catch { /* the original is still there until the next save */ }
-  return { data: null, note: 'The saved record could not be read. A copy was kept on this device.' };
+  try { let k = KEY + '.unreadable', n = 1; while (box.getItem(k) !== null && box.getItem(k) !== s) k = KEY + '.unreadable.' + ++n; box.setItem(k, s); return { data: null, note: 'The saved record could not be read. A copy was kept on this device.' }; }
+  catch { return { data: null, locked: true, note: 'The saved record could not be read, and this device is too full to keep a copy. Saving is off so nothing is lost. Free some space, then open the app again.' }; }
 }
 export function save(S, box = localStorage) { try { box.setItem(KEY, JSON.stringify(Object.fromEntries(SAVED.map(k => [k, S[k]])))); return true; } catch { return false; } }
 export const backup = S => JSON.stringify({ app: 'homeschool', version: 1, saved: new Date().toISOString(), data: Object.fromEntries(SAVED.map(k => [k, S[k]])) }, null, 1);
@@ -32,5 +32,5 @@ export function todayIn(start, now = new Date()) {
   const n = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.parse(start + 'T00:00:00Z')) / 864e5);
   return n < 0 ? { w: 1, d: -1 } : n > 90 ? { w: 13, d: 7 } : { w: Math.floor(n / 7) + 1, d: n % 7 };
 }
-/** the Monday to offer a new family: this week's on a Monday, otherwise the next one */
-export function nextMonday(now = new Date()) { const x = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())); x.setUTCDate(x.getUTCDate() + (8 - x.getUTCDay()) % 7); return x.toISOString().slice(0, 10); }
+/** the Monday to offer a new family: the first term's until it starts, then this week's */
+export function nextMonday(now = new Date()) { const x = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); const m = x.toISOString().slice(0, 10); return m < '2027-01-04' ? '2027-01-04' : m; }

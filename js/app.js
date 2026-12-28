@@ -14,19 +14,21 @@ const nav = phone => TABS.map(([id, name, d]) => `<button type="button" onClick=
 const pages = part => TABS.map(([id]) => `<sc-if value="{{ on.${id} }}">${mods[id][part]}</sc-if>`).join('');
 const notice = `<sc-if value="{{ hasNote }}"><div role="alert" style="flex:none;padding:8px 8px 8px 16px;background:${K.ink};color:#fff;display:flex;align-items:center;gap:8px;font-size:15px;line-height:20px"><span style="flex:1">{{ note }}</span><button type="button" onClick="{{ closeNote }}" style="height:44px;padding:0 12px;border:0;background:none;color:#fff;font-size:15px;font-weight:700;cursor:pointer">OK</button></div></sc-if>`;
 const setup = `<sc-if value="{{ inSetup }}">${settings.html}</sc-if>`;
-const PHONE = template(`<div class="shell phone">${notice}<div class="body"><sc-if value="{{ ready }}"><div data-page inert="{{ inSetup }}">${pages('phone')}</div><nav aria-label="Main" style="flex:none;min-height:80px;box-sizing:border-box;padding:4px 8px max(24px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid ${K.line};display:flex">${nav(true)}</nav></sc-if>${setup}</div></div>`);
-const PAD = template(`<div class="shell pad">${notice}<div class="body"><sc-if value="{{ ready }}"><header style="flex:none;height:64px;box-sizing:border-box;padding:0 24px;background:#fff;border-bottom:1px solid ${K.line};display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center"><span style="font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ appName }}</span><nav aria-label="Main" style="display:flex;gap:4px">${nav(false)}</nav><span style="display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:15px;color:${K.soft};white-space:nowrap">{{ todayLabel }}<button type="button" onClick="{{ openSettings }}" aria-label="Settings" style="width:44px;height:44px;border:0;border-radius:50%;background:${K.ground};color:${K.ink};display:grid;place-items:center;cursor:pointer;flex:none">${ic(I.gear, 22)}</button></span></header><div data-page inert="{{ inSetup }}">${pages('pad')}</div></sc-if>${setup}</div></div>`);
+const PHONE = template(`<div class="shell phone">${notice}<div class="body"><sc-if value="{{ ready }}"><div data-page inert="{{ inSetup }}">${pages('phone')}</div><nav aria-label="Main" inert="{{ inSetup }}" style="flex:none;min-height:80px;box-sizing:border-box;padding:4px 8px max(24px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid ${K.line};display:flex">${nav(true)}</nav></sc-if>${setup}</div></div>`);
+const PAD = template(`<div class="shell pad">${notice}<div class="body"><sc-if value="{{ ready }}"><header inert="{{ inSetup }}" style="flex:none;height:64px;box-sizing:border-box;padding:0 24px;background:#fff;border-bottom:1px solid ${K.line};display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center"><span style="font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ appName }}</span><nav aria-label="Main" style="display:flex;gap:4px">${nav(false)}</nav><span style="display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:15px;color:${K.soft};white-space:nowrap">{{ todayLabel }}<button type="button" onClick="{{ openSettings }}" aria-label="Settings" style="width:44px;height:44px;border:0;border-radius:50%;background:${K.ground};color:${K.ink};display:grid;place-items:center;cursor:pointer;flex:none">${ic(I.gear, 22)}</button></span></header><div data-page inert="{{ inSetup }}">${pages('pad')}</div></sc-if>${setup}</div></div>`);
 
 const root = document.getElementById('app'), first = load();
 let S = { ...fresh(), ...ui(), ...day.state, ...week.state, ...dash.state, ...progress.state, ...(first.data || {}), note: first.note, settings: false, form: null, file: null };
 if (first.data) land();
-let phone = null, queued = false, before = null, hereWas = '';
+let phone = null, queued = false, before = null, hereWas = '', panel = null, opener = null, lastTap = null;
+addEventListener('click', e => { lastTap = e.target.closest('button'); }, true);
 
 function today() { return todayIn(S.start || nextMonday()); }
 function land() { const t = today(), w = t.w, d = Math.max(0, Math.min(6, t.d)); S = { ...S, week: w, day: w + '-' + d, sel: null }; }
 function set(p) {
   S = { ...S, ...p };
-  if (S.start && SAVED.some(k => k in p) && !save(S)) S.note = 'This device could not save that. Free some space, then try again.';
+  if (SAVED.some(k => k in p)) before = null; // "go back" is only offered until the next change, so it can't undo later ticks
+  if (S.start && SAVED.some(k => k in p) && !first.locked && !save(S)) S.note = 'This device could not save that. Free some space, then try again.';
   if (!queued) { queued = true; queueMicrotask(() => { queued = false; draw(); }); }
 }
 const act = { set,
@@ -36,7 +38,7 @@ const act = { set,
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3); },
   open: async file => { const data = file.size < 5e6 ? readBackup(await file.text()) : null; if (!data) return set({ file: null, note: 'That file is not a copy from this app. Nothing was changed.' });
     if (!S.start) return act.take(data); const n = Object.values(data.ticks).filter(Boolean).length; set({ file: { data, text: `Replace what is on this device with this copy (${n} ticks)?` } }); },
-  take: data => { before = S.start ? Object.fromEntries(SAVED.map(k => [k, S[k]])) : null; set({ ...fresh(), ...data, file: null, form: null, settings: !!before }); land(); },
+  take: data => { const old = S.start ? Object.fromEntries(SAVED.map(k => [k, S[k]])) : null; set({ ...fresh(), ...data, file: null, form: null, settings: !!old }); before = old; land(); },
   useFile: () => act.take(S.file.data), hasUndo: () => !!before, undo: () => { const b = before; before = null; set({ ...b, form: null }); land(); } };
 
 function draw() {
@@ -50,8 +52,14 @@ function draw() {
     scope[S.tab] = mods[S.tab].vals(C, S, set, T2, isPhone);
   }
   document.title = scope.appName || 'Our homeschool';
+  const typing = phone !== isPhone && document.activeElement ? document.activeElement.id : '';
   if (phone !== isPhone) { root.textContent = ''; phone = isPhone; }
   patch(root, isPhone ? PHONE : PAD, scope);
+  if (typing) { const x = document.getElementById(typing); if (x) x.focus(); }
+  // a panel that opens takes the focus; closing it gives the focus back
+  const all = root.querySelectorAll('[role=dialog],[aria-label=Details]'), box = all[all.length - 1] || null;
+  if (box !== panel) { if (box) { if (!panel) opener = lastTap; if (!box.contains(document.activeElement)) { box.tabIndex = -1; box.focus({ preventScroll: true }); } } else if (opener && opener.isConnected) opener.focus({ preventScroll: true }); panel = box; }
+  else if (box && box.getAttribute('role') === 'dialog' && document.activeElement === document.body) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
   // a line on the phone opens on this week
   const here = root.querySelector('[data-here]'), at = here ? here.dataset.here : '';
   if (at && at !== hereWas) { const box = here.closest('[data-scroll]'); box.scrollTop += here.getBoundingClientRect().top - box.getBoundingClientRect().top - 96; } hereWas = at;
@@ -63,10 +71,20 @@ function draw() {
 }
 draw();
 addEventListener('resize', draw);
-addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { const d = clean(JSON.parse(e.newValue)); if (d) { S = { ...S, ...d }; draw(); } } catch { /* another tab is mid-save */ } } });
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { const d = clean(JSON.parse(e.newValue)); if (d) { before = null; S = { ...S, ...d }; draw(); } } catch { /* another tab is mid-save */ } } });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (S.settings) set({ settings: false, form: null, file: null }); else if (S.sheet || S.stop || S.progressSam) set({ sheet: null, stop: null, progressSam: '' }); } });
 // a new day: redraw, and move to today if the app was left open on yesterday
 let seen = JSON.stringify(today());
 const wake = () => { const now = JSON.stringify(today()); if (now !== seen) { seen = now; if (S.start) land(); draw(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); setInterval(wake, 6e4);
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+// back from the browser's page cache: start again from what is saved
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+// a new version swaps in whole, when the app is opened or come back to and nothing is half typed. Never while a page is
+// leaving: the next page could then load half old, half new
+if ('serviceWorker' in navigator && isSecureContext) {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let reg = null, gone = false;
+  const swap = () => { if (reg && reg.waiting) reg.waiting.postMessage('go'); }, busy = () => S.sheet || S.settings || S.addTitle || S.addSub || S.skillDraft || !S.start;
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => { reg = r; swap(); }).catch(() => {});
+  sw.addEventListener('controllerchange', () => { if (had && !gone) { gone = true; location.reload(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && reg) { if (!busy()) swap(); reg.update().catch(() => {}); } });
+}

@@ -41,6 +41,7 @@ function fill(n, t, scope) {
     if (name === 'data-d') name = 'd';
     let v = path ? get(path, scope) : text(ps, scope);
     if (name === 'value') { v = v == null ? '' : String(v); if (n.value !== v) n.value = v; continue; }
+    if (name === 'selected') n.selected = !!v; // the attribute alone is ignored once someone has used the list
     if (typeof v === 'boolean' && !name.startsWith('aria-')) v = v ? '' : null;
     v = v == null ? null : String(v);
     if (n._a[name] === v) continue; n._a[name] = v;

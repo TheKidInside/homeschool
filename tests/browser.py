@@ -1,5 +1,5 @@
 """Real-browser checks with the clock fixed. python tests/browser.py <part> [url]
-parts: ipad phone states copies sizes safari  (each is independent; tests/run.sh runs them side by side)"""
+parts: ipad phone states copies update update sizes safari  (each is independent; tests/run.sh runs them side by side)"""
 import sys, re, json, pathlib, datetime, subprocess, threading, http.server, functools
 from playwright.sync_api import sync_playwright
 R = pathlib.Path(__file__).resolve().parents[1]; SHOTS = R/'tests'/'shots'; SHOTS.mkdir(exist_ok=True)
@@ -29,6 +29,13 @@ return [...new Set(out)]}"""
 def ok(n, v, got=''):
     global bad; bad += (not v); print('  ok  ' if v else '  FAIL', n, '' if v else str(got)[:400].replace('\n', ' | ').encode('ascii', 'replace').decode())
 def wait(pg): pg.wait_for_selector('.shell'); pg.wait_for_timeout(150)
+def until(pg, js):   # wait_for_function needs eval, which the app's security policy forbids
+    for _ in range(80):
+        try:
+            if pg.evaluate(js): return
+        except Exception: pass   # the page is reloading
+        pg.wait_for_timeout(100)
+    raise TimeoutError(js)
 def T(pg): return pg.inner_text('.shell')
 def tap(pg, s): pg.locator(s).first.click(timeout=4000); pg.wait_for_timeout(120)
 def nav(pg, n): tap(pg, f'nav[aria-label=Main] button:has-text("{n}")')
@@ -63,7 +70,7 @@ with sync_playwright() as p:
     if part == 'states':
         print('first open, before and after the term')
         for ph in (False, True):
-            s = '-phone' if ph else ''; w, h = (390, 844) if ph else (1180, 820); early = (2026, 12, 29, 9)
+            s = '-phone' if ph else ''; w, h = (390, 844) if ph else (1180, 820); early = (2026, 12, 28, 9)
             pg = new(w, h, early, None, ph); look(pg, 'first-open' + s, not ph); ok('offers Monday 4 January', pg.input_value('#set-start') == '2027-01-04'); pg.fill('#set-start', '2027-01-05'); tap(pg, '.shell button:has-text("Start")'); ok('only a Monday', 'Please choose a Monday' in T(pg), T(pg))
             pg.fill('#set-start', '2027-01-04'); pg.fill('#set-child', 'Sample'); pg.select_option('#set-sam', '18'); pg.wait_for_timeout(100); tap(pg, '.shell button:has-text("Start")'); ok('opens on the week, S.A.M from the chosen lesson', 'Count to 15' in T(pg), T(pg)); look(pg, 'early-week' + s)
             for n in ['Day', 'Dashboard', 'Progress']: nav(pg, n); look(pg, f'early-{n.lower()}{s}')
@@ -84,14 +91,25 @@ with sync_playwright() as p:
         with A.expect_download() as d: tap(A, 'button:has-text("Save a copy")')
         f = SHOTS/'copy.json'; d.value.save_as(f); B = new(390, 844, data=None, touch=True); B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(300); nav(B, 'Dashboard'); ok('copy opens on another device', '39 of 52' in T(B), T(B))
         tap(B, '[aria-label=Settings]'); (SHOTS/'bad.json').write_text('{"a":1}'); B.set_input_files('input[type=file]', str(SHOTS/'bad.json')); B.wait_for_timeout(200); ok('wrong file changes nothing', 'Nothing was changed' in T(B), T(B)); tap(B, 'text=OK')
-        B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(200); ok('asks before replacing', 'Replace what is on this device' in T(B), T(B)); tap(B, '[role=alert] button:has-text("Replace")'); ok('can go back', 'Go back to what was here' in T(B), T(B)); tap(B, 'text=Go back to what was here'); end(B, 'copy')
+        B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(200); ok('asks before replacing', 'Replace what is on this device' in T(B), T(B)); tap(B, '[role=alert] button:has-text("Replace")'); ok('can go back', 'Go back to what was here' in T(B), T(B)); tap(B, 'text=Go back to what was here'); B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(200); tap(B, '[role=alert] button:has-text("Replace")'); ok('focus is in the panel, not behind it', B.evaluate("document.querySelector('nav').inert && document.querySelector('[role=dialog]').contains(document.activeElement)")); tap(B, '[aria-label=Close]'); nav(B, 'Day'); tap(B, '[data-page] button[aria-pressed=false][aria-label*="Bahay Kubo"]'); nav(B, 'Dashboard'); tap(B, '[aria-label=Settings]'); ok('no going back over later ticks', 'Go back to what was here' not in T(B), T(B)); B.select_option('#set-sam', '5'); B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(200); tap(B, '[role=alert] button:has-text("Replace")'); ok('maths list shows what is saved', B.input_value('#set-sam') == '18', B.input_value('#set-sam')); end(B, 'copy')
         P = A.context.new_page(); P.clock.install(time=datetime.datetime(2027, 1, 20, 9)); P.goto(URL); wait(P); tap(P, '[data-page] button[aria-pressed=false][aria-label*="Bahay Kubo"]'); A.wait_for_timeout(200); A.keyboard.press('Escape'); nav(A, 'Dashboard'); ok('a second tab stays in step', '40 of 52' in T(A), T(A)); end(A, 'two tabs')
         # midnight
         M = new(1180, 820, (2027, 1, 20, 23, 58)); M.clock.run_for(4 * 60 * 1000); M.wait_for_timeout(200); ok('moves to the new day at midnight', 'Thursday 21 January' in T(M), T(M)); end(M, 'midnight')
         # full disk
         F = new(1180, 820); F.evaluate("() => { Storage.prototype.setItem = () => { throw new Error('full') } }"); tap(F, '[data-page] button[aria-pressed=false][aria-label*="Bahay Kubo"]'); ok('says when it cannot save', 'could not save' in T(F), T(F)); end(F, 'full')
         # offline
-        c = b.new_context(viewport={'width': 1180, 'height': 820}); O = c.new_page(); O.goto(URL); O.evaluate("navigator.serviceWorker.ready"); O.evaluate("d => localStorage.setItem('homeschool.v1', d)", FIX); O.wait_for_function("navigator.serviceWorker.controller"); c.set_offline(True); srv_ok = O.reload(); wait(O); nav(O, 'Week'); ok('opens and works with no internet', 'S.A.M maths' in T(O), T(O)); c.close()
+        c = b.new_context(viewport={'width': 1180, 'height': 820}); O = c.new_page(); O.goto(URL); O.evaluate("navigator.serviceWorker.ready"); O.evaluate("d => localStorage.setItem('homeschool.v1', d)", FIX); until(O, "!!navigator.serviceWorker.controller"); I = c.new_page(); I.goto(URL + 'icons/icon-192.png'); I.close(); c.set_offline(True); srv_ok = O.reload(); wait(O); nav(O, 'Week'); ok('opens and works with no internet', 'S.A.M maths' in T(O), T(O)); c.close()
+    if part == 'update':
+        print('a new version reaches a device that has the old one')
+        import shutil, tempfile
+        d = pathlib.Path(tempfile.mkdtemp())/'homeschool'; shutil.copytree(R, d, ignore=shutil.ignore_patterns('.git', 'shots', '__pycache__'))
+        s2 = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(d))); s2.handle_error = lambda *a: None; threading.Thread(target=s2.serve_forever, daemon=True).start()
+        U = f'http://localhost:{s2.server_port}/'; c = b.new_context(viewport={'width': 1180, 'height': 820}); O = c.new_page(); errs = []; O.on('pageerror', lambda e: errs.append(str(e)))
+        O.goto(U); O.evaluate("d => localStorage.setItem('homeschool.v1', d)", FIX); until(O, "!!navigator.serviceWorker.controller"); O.reload(); wait(O)
+        (d/'js/store.js').write_text((d/'js/store.js').read_text(encoding='utf8') + '\nexport const NEW = 1;\n', encoding='utf8'); a = (d/'js/app.js').read_text(encoding='utf8'); (d/'js/app.js').write_text("import { NEW } from './store.js'; window.isNew = NEW;\n" + a, encoding='utf8'); subprocess.run(['node', 'tests/stamp.mjs'], cwd=d, check=True, capture_output=True)
+        O.reload(); wait(O); ok('old version still whole while the new one downloads', O.evaluate("window.isNew") is None and 'Bible' in T(O) and not errs, errs); until(O, "navigator.serviceWorker.getRegistration().then(r => !!r.waiting)")
+        O.reload(); until(O, "window.isNew === 1"); wait(O); ok('next opening has the new version, ticks kept', "Sample's homeschool" in T(O) and not errs, errs)
+        ok('old files are cleared', O.evaluate("caches.keys().then(k => k.length)") == 1); c.close(); shutil.rmtree(d.parent, ignore_errors=True)
     if part == 'sizes':
         print('window sizes')
         for w, h in [(320, 568), (360, 740), (430, 932), (820, 1180), (844, 390), (1024, 768), (1180, 760), (1366, 1024), (1440, 900), (1920, 1080)]:

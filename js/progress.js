@@ -180,7 +180,9 @@ export function vals(C, S, set, T, phone) {
   // maths: the weeks where a new level begins, whatever lesson he started on
   const lvAt = w => (C.pick(w, 'sam') || {}).level || '', lvLong = id => 'Level ' + id;
   for (let w = 2; w <= 12; w++) if (lvAt(w) !== lvAt(w - 1) && lvAt(w) && lvAt(w - 1)) themed.numbers.push(w);
-  const lastLv = lvAt(12), later = T.levels.map(l => l.id).slice(Math.max(0, T.levels.findIndex(l => l.id === lastLv))), lvStops = later.map((id, i) => [id, i === 0 && id === lastLv ? lvLong(id) + ' goes on' : lvLong(id), [1072, 1112, 1150].slice(-3)[3 - later.length + i], i % 2 === 0]).filter(x => x[2]);
+  // after the term: the levels still to come, from the lesson that follows week 12
+  const nextUp = T.lib.sam[S.samFrom + 12], later = nextUp ? T.levels.map(l => l.id).slice(T.levels.findIndex(l => l.id === nextUp.level)) : [], spots = later.length > 3 ? [1062, 1092, 1122, 1152] : [1072, 1112, 1150].slice(3 - later.length);
+  const lvStops = later.map((id, i) => [id, id === lvAt(12) ? lvLong(id) + ' goes on' : lvLong(id), spots[i], i % 2 === 0]);
   const themeName = (s, w) => s === 'numbers' ? lvLong(lvAt(w)) + (w > 1 ? ' starts' : '') : C.pick(w, 'nature').sub;
   const segOf = (s, w) => (themed[s] || [1]).filter(x => x <= w).length - 1;
   const openStop = (s, w) => () => set({ line: s, stop: w, progressSam: '', progressView: 'map' });
@@ -214,21 +216,21 @@ export function vals(C, S, set, T, phone) {
       const Y = w => base + (themed[s] ? (segOf(s, w) % 2 ? 7 : -7) : 0);
       const pts = [[176, Y(1)]];
       for (let w = 2; w <= 13; w++) if (Y(w) !== Y(w - 1)) { const m = X(w) - 33; pts.push([m - 7, Y(w - 1)], [m + 7, Y(w)]); }
-      const endX = s === 'numbers' ? 1158 : X(13) + 24;
+      const endX = s === 'numbers' && lvStops.length ? 1158 : X(13) + 24;
       pts.push([endX, Y(13)]);
-      const labels = [], notes = [], marks = [];
+      const labels = [], notes = [], marks = [], clear = w => C.weekNow < w - 1 || C.weekNow > w + 2; // no note where this week's title sits
       const label = (w, text, above, strong) => {
-        const width = on ? (strong ? 158 : 128) : !above && w === 13 ? 156 : 220, left = !on && !above;
+        const width = on ? (strong ? 134 : 128) : !above && w === 13 ? 156 : 220, left = !on && !above;
         labels.push({ text, pick: openStop(s, w), x: left ? X(w) - 12 : X(w) - width / 2, y: above ? Y(w) - (on ? 56 : 38) : (on ? Y(w) + 21 : base + (themed[s] ? 26 : 19)), w: width, hh: on ? 34 : 18, just: above ? 'flex-end' : 'flex-start', align: left ? 'left' : 'center', size: strong ? 14 : 13, weight: strong ? 700 : 500, ink: strong || (on && w < C.weekNow) ? INK : SOFT });
       };
       if (on) stops.forEach(st => { if (s === 'habit' && st.w > C.weekNow) return; label(st.w, st.title, st.w % 2 === 1, st.w === C.weekNow); });
       else {
         label(C.weekNow, stops[C.weekNow - 1].title, true, true);
         if (s !== 'habit') { if (C.weekNow < 13) label(C.weekNow + 1, stops[C.weekNow].title, false, false); }
-        if (s === 'outside') [5, 9].forEach(w => notes.push({ x: X(w) - 10, y: Y(w) - 36, text: themeName(s, w) }));
+        if (s === 'outside') [5, 9].filter(clear).forEach(w => notes.push({ x: X(w) - 10, y: Y(w) - 36, text: themeName(s, w) }));
       }
       if (on && s === 'outside') [1, 5, 9].forEach(w => notes.push({ x: X(w) - 16, y: base + 62, text: themeName(s, w) }));
-      if (s === 'numbers') themed.numbers.slice(1).forEach(w => notes.push({ x: X(w) - 10, y: on ? base + 62 : Y(w) - 36, text: lvLong(lvAt(w)) + ' starts' }));
+      if (s === 'numbers') themed.numbers.slice(1).filter(w => on || clear(w)).forEach(w => notes.push({ x: X(w) - 10, y: on ? base + 62 : Y(w) - 36, text: lvLong(lvAt(w)) + ' starts' }));
       stops.forEach(st => marks.push({ x: X(st.w) - 22, y: Y(st.w) - 22, dot: mark(st, sub.color), pick: openStop(s, st.w), cur: st.w === stopW && on ? 'true' : 'false', label: `${sub.name}, week ${st.w}: ${st.title}, ${word(st)}` }));
       if (stopW && on) { const m = marks[stopW - 1]; if (m && stopW !== C.weekNow) m.dot = { ...m.dot, size: 28 }; }
       if (s === 'numbers') lvStops.forEach(([id, , x, above]) => {
@@ -236,7 +238,7 @@ export function vals(C, S, set, T, phone) {
         marks.push({ x: x - 22, y: Y(13) - 22, dot: { size: 16, bg: '#fff', ring: sub.color, mark: '' }, pick: go, cur: 'false', label: `S.A.M level ${id}, after the term` });
         labels.push({ text: id === '1' ? 'Level 1' : id, pick: go, x: id === '1' ? x - 40 : x - 28, y: above ? Y(13) - 40 : Y(13) + 17, w: 56, hh: 20, just: 'center', align: 'center', size: 13, weight: 700, ink: sub.color });
       });
-      lines.push({ subject: sub, on, top, h, box: '0 0 1180 ' + h, w: on ? 12 : 9, d: track(pts), end: s === 'numbers' ? '' : `M${endX} ${Y(13) - 10}v20`, plateTop: base - 22, plateBg: on ? sub.color : 'transparent', plateInk: on ? sub.on : INK, select: () => set({ line: s, stop: null }), labels, notes, stops: marks });
+      lines.push({ subject: sub, on, top, h, box: '0 0 1180 ' + h, w: on ? 12 : 9, d: track(pts), end: s === 'numbers' && lvStops.length ? '' : `M${endX} ${Y(13) - 10}v20`, plateTop: base - 22, plateBg: on ? sub.color : 'transparent', plateInk: on ? sub.on : INK, select: () => set({ line: s, stop: null }), labels, notes, stops: marks });
       top += h;
     });
   }
@@ -257,7 +259,7 @@ export function vals(C, S, set, T, phone) {
       const now = st.state === 'now', habit = line === 'habit';
       const count = !st.planned ? '' : `${st.done} of ${st.planned} ticked`;
       const note = st.state === 'next' || habit ? '' : count;
-      row({ isStop: true, isNow: now, plain: !now, when: `Week ${st.w}, ${st.range}`, title: st.title, sub: line === 'numbers' || line === 'bible' || line === 'stories' ? st.sub : '', note, hasNote: !!note, ink: st.state === 'next' ? SOFT : INK, dot: mark(st, sub.color), pick: openStop(line, st.w), label: `Week ${st.w}: ${st.title}, ${word(st)}` }, now ? 188 : 72, x(st.w), x(st.w), false, st.w === 13 && line !== 'numbers');
+      row({ isStop: true, isNow: now, plain: !now, when: `Week ${st.w}, ${st.range}`, title: st.title, sub: line === 'numbers' || line === 'bible' || line === 'stories' ? st.sub : '', note, hasNote: !!note, ink: st.state === 'next' ? SOFT : INK, dot: mark(st, sub.color), pick: openStop(line, st.w), label: `Week ${st.w}: ${st.title}, ${word(st)}` }, now ? 188 : 72, x(st.w), x(st.w), false, st.w === 13 && (line !== 'numbers' || !lvStops.length));
     });
     if (line === 'numbers') lvStops.forEach(([id, name], i) => row({ isStop: true, plain: true, when: 'After the term', title: name, ink: SOFT, dot: { size: 16, bg: '#fff', ring: sub.color, mark: '' }, label: name + ', after the term', pick: () => set({ progressView: 'levels', progressLevel: id }) }, 72, x(13), x(13), false, i === lvStops.length - 1));
   }

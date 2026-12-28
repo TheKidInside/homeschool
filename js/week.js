@@ -78,7 +78,7 @@ ${sizes(true)}
 export function vals(C, S, set, T, phone) {
   const w = S.week, sheet = S.sheet || {};
   const KIND = { story: ['bible', 'Bible story'], verse: ['bible', 'Memory verse'], song: ['bible', 'Worship song'], book: ['stories', 'Book we read to him'], nature: ['outside', 'Outside'], word: ['reading', 'Reading words'], sam: ['numbers', 'S.A.M lesson'], hand: ['hands', 'Hands'], habit: ['habit', 'Life skills'] };
-  const TAG = { 'Library or bookshop trip': 'Library', 'Longer nature walk': 'Long walk', 'He reads to the baby': 'To baby', 'Fold the small towels': 'Towels', 'Sweep the floor': 'Sweep', 'A small craft': 'Craft' };
+  const TAG = { 'Library or bookshop trip': 'Library', 'Longer nature walk': 'Long walk', 'He reads to someone': 'To someone', 'Fold the small towels': 'Towels', 'Sweep the floor': 'Sweep', 'A small craft': 'Craft' };
   const SAMTAG = { do: 'Do it', see: 'See it', use: 'Use it' }, NAMES = { M: 'Mama', P: 'Papa', B: 'both' };
   const goWeek = n => set({ week: n, sheet: null, weekDay: null });
   const openPick = kind => () => set({ sheet: { weekPick: kind }, weekQ: '', weekLevel: null, weekEarlier: false });

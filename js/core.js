@@ -11,15 +11,15 @@ export function core(T, S, set) {
   /** the ready-made items of a kind plus the family's own */
   const own = kind => S.added[kind] || [], lib = kind => T.lib[kind].concat(own(kind));
   /** what is chosen for a week. kind: story verse song book nature word sam hand. sam can be null (week 13) */
-  const pick = (w, kind) => { const own = kind === 'sam' ? (w < 13 && T.lib.sam[S.samFrom + w - 1] || { id: null }).id : T.weeks[w - 1][kind], id = S.picks[w + '.' + kind] || own; return id ? lib(kind).find(x => x.id === id) || T.lib[kind].find(x => x.id === own) || null : null; };
+  const pick = (w, kind) => { const own = kind === 'sam' ? (w < 13 ? T.lib.sam[Math.min(S.samFrom + w - 1, T.lib.sam.length - 1)].id : null) : T.weeks[w - 1][kind], id = S.picks[w + '.' + kind] || own; return id ? lib(kind).find(x => x.id === id) || T.lib[kind].find(x => x.id === own) || null : null; };
   const choose = (w, kind, id) => set({ picks: { ...S.picks, [w + '.' + kind]: id } });
-  const dayNo = (w, d) => (w - 1) * 7 + d, nowNo = dayNo(T.today.w, T.today.d);
+  const dayNo = (w, d) => (w - 1) * 7 + d, nowNo = dayNo(T.today.w, T.today.d), skillNo = Math.min(nowNo, 90);
   /** life skills, one piece per habit per day. A removed habit stays only where it was ticked or belonged before it was removed */
   const skillPieces = w => [0, 1, 2, 3, 4, 5, 6].flatMap(d => S.skills.map(k => { const id = `${w}-habit-${d}-${k.id}`, n = dayNo(w, d), done = !!S.ticks[id]; return done || (n >= k.from && (k.to === null || n < k.to)) ? { id, w, d, date: date(w, d), s: 'habit', subject: by.habit, kind: 'skill', skill: k.id, size: 'enough', who: S.who[id] || 'B', min: 'Every day', title: k.title, sub: 'Life skills', done, counted: false, inSize: true } : null; })).filter(Boolean);
   const skills = () => S.skills.filter(k => k.to === null);
   const addSkill = text => { const t = text.trim().replace(/\s+/g, ' ').slice(0, 40), old = S.skills.find(k => k.title.toLowerCase() === t.toLowerCase()); if (!t) return;
-    set({ skillDraft: '', skillGone: null, skills: old ? S.skills.map(k => k === old ? { ...k, to: null } : k) : [...S.skills, { id: 'k' + S.skills.length, title: t, from: nowNo, to: null }] }); };
-  const removeSkill = id => set({ skillGone: id, skills: S.skills.map(k => k.id === id ? { ...k, to: nowNo } : k) });
+    set({ skillDraft: '', skillGone: null, skills: old ? S.skills.map(k => k === old ? { ...k, to: null } : k) : [...S.skills, { id: 'k' + S.skills.length, title: t, from: skillNo, to: null }] }); };
+  const removeSkill = id => set({ skillGone: id, skills: S.skills.map(k => k.id === id ? { ...k, to: skillNo } : k) });
   /** everything ui.js skillPanel() needs */
   const skillView = w => { const gone = S.skills.find(k => k.id === S.skillGone && k.to !== null), list = skills(); return { subject: by.habit, range: range(w), none: !list.length, draft: S.skillDraft, onDraft: e => set({ skillDraft: e.target.value }), onKey: e => { if (e.key === 'Enter') { e.preventDefault(); addSkill(S.skillDraft); } }, add: () => addSkill(S.skillDraft),
     hasGone: !!gone, goneText: gone ? gone.title + ' removed' : '', undo: () => set({ skillGone: null, skills: S.skills.map(k => k === gone ? { ...k, to: null } : k) }),
@@ -56,8 +56,8 @@ export function core(T, S, set) {
     return out.sort((a, b) => (a.name === 'He chooses') - (b.name === 'He chooses')); };
   /** add an own item; the same name again returns the one that is there (and brings a removed one back) */
   const addItem = (s, { kind, group, title, sub }) => { const tidy = x => (x || '').trim().replace(/\s+/g, ' '), t = tidy(title).slice(0, 60), u = tidy(sub).slice(0, 200); if (!t || (kind === 'verse' && !u)) return null;
-    const old = lib(kind).find(x => x.title.toLowerCase() === t.toLowerCase()), clear = { addTitle: '', addSub: '', sheet: null, stop: null };
-    if (old) { set({ ...clear, progressSam: kind + ':' + old.id, added: { ...S.added, [kind]: own(kind).map(x => x === old ? { ...x, hidden: false } : x) } }); return old.id; }
+    const same = x => x.title.toLowerCase() === t.toLowerCase(), made = T.lib[kind].find(same), old = own(kind).find(same) || (made && kind === 'verse' && made.sub !== u && made.text !== u ? null : made), clear = { addTitle: '', addSub: '', sheet: null, stop: null };
+    if (old) { set({ ...clear, progressSam: kind + ':' + old.id, added: { ...S.added, [kind]: own(kind).map(x => x === old ? { ...x, hidden: false, ...(u && kind !== 'nature' ? { sub: u, ...(kind === 'verse' ? { text: u } : {}) } : {}) } : x) } }); return old.id; }
     const id = 'own' + own(kind).length, item = { id, own: true, title: t, sub: kind === 'nature' ? group : u, ...(group ? { group } : {}), ...(kind === 'verse' ? { ref: t, text: u } : {}) };
     set({ ...clear, progressSam: kind + ':' + id, added: { ...S.added, [kind]: [...own(kind), item] } }); return id; };
   /** takes an own item off the list and out of this and later weeks; weeks gone by keep it */

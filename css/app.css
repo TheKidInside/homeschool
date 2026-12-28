@@ -13,3 +13,4 @@ button:disabled{color:inherit}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #1D4AA8;outline-offset:2px}
 @media (hover:hover) and (pointer:fine){[data-scroll]{scrollbar-width:thin}[data-scroll]::-webkit-scrollbar{display:block;width:8px}[data-scroll]::-webkit-scrollbar-thumb{background:#C6C8CF;border-radius:4px}}
 .body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+[tabindex="-1"]:focus{outline:none}

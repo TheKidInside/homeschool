@@ -33,7 +33,7 @@ A lesson's name is `week-subject-day`, such as `3-numbers-2`. Ticks are kept by 
 
 ## Maths
 
-`samFrom` is the lesson for week 1. Week 2 is the one after it, and so on for 12 weeks; week 13 is rest. Lessons before `samFrom` count as done.
+`samFrom` is the lesson for week 1. Week 2 is the one after it, and so on for 12 weeks; week 13 is rest. If the lessons run out, the last one repeats and another can be chosen. Lessons before `samFrom` count as done.
 
 ## Saving, and what can go wrong
 
@@ -45,7 +45,7 @@ A lesson's name is `week-subject-day`, such as `3-numbers-2`. Ticks are kept by 
 
 ## Offline and new versions
 
-`sw.js` keeps a copy of the app's files. It asks the internet first and uses the copy when offline or after 4 seconds. **When a file is added or renamed, update `FILES` and raise `V` in `sw.js`.**
+`sw.js` keeps a copy of the app's files. Each version is saved whole and served whole. A new version downloads in the background and swaps in the next time the app is opened or come back to. **Before every push run `node tests/stamp.mjs`**, or devices never see the change (the tests check it). A new file also goes in `FILES`.
 
 ## Privacy
 
