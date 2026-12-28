@@ -1,0 +1,1 @@
+{"name":"homeschool","private":true,"type":"module","scripts":{"test":"node tests/unit.mjs"}}

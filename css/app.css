@@ -1,0 +1,15 @@
+html,body{margin:0;height:100%;background:#F4F5F7;color:#17181C;overflow-x:clip;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI Variable Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+#app{height:100%}
+.shell{position:relative;overflow:hidden;box-sizing:border-box;margin:0 auto;display:flex;flex-direction:column;background:#F4F5F7}
+.phone{height:100%;max-width:640px;padding-top:env(safe-area-inset-top)}
+.pad{width:1180px}
+[data-page]{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+[data-scroll]{overscroll-behavior:none;touch-action:pan-y;scrollbar-width:none}
+[data-end]{touch-action:pan-x pan-y}
+[data-scroll]::-webkit-scrollbar{display:none}
+button,a,input,textarea,select{font-family:inherit;-webkit-tap-highlight-color:transparent}
+button:disabled{color:inherit}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #1D4AA8;outline-offset:2px}
+@media (hover:hover) and (pointer:fine){[data-scroll]{scrollbar-width:thin}[data-scroll]::-webkit-scrollbar{display:block;width:8px}[data-scroll]::-webkit-scrollbar-thumb{background:#C6C8CF;border-radius:4px}}
+.body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
