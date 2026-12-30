@@ -37,7 +37,7 @@ const detail = `
     <h3 style="margin:16px 0 0;font-size:15px;line-height:20px;font-weight:600;color:${K.soft}">{{ g.name }}</h3>
     <sc-for list="{{ g.rows }}" as="r">
       <div style="display:flex;align-items:center;gap:4px;border-bottom:1px solid ${K.line};margin-left:-9px">${tick('r')}<button type="button" onClick="{{ r.open }}" style="${btn};flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;padding:6px 0">
-        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;line-height:20px;font-weight:600">{{ r.day }}</span><span style="display:block;font-size:14px;line-height:18px;color:${K.soft}">{{ r.what }}</span></span>
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;line-height:20px;font-weight:600">{{ r.day }}</span><span style="display:block;font-size:14px;line-height:18px;color:${K.soft}">{{ r.what }}</span><sc-if value="{{ r.note }}"><span style="display:block;margin-top:4px;font-size:15px;line-height:20px;overflow-wrap:anywhere">"{{ r.note }}"</span></sc-if></span>
         <span style="color:${K.soft}">${ic(I.right, 18)}</span></button></div>
     </sc-for>
   </sc-for>
@@ -172,7 +172,7 @@ export const phone = `<div style="flex:1;min-height:0;position:relative;display:
 
 export function vals(C, S, set, T, phone) {
   const INK = '#17181C', SOFT = '#5C5E68';
-  const HERE = C.child + ' is here', LETTER = S.child ? [...S.child][0].toUpperCase() : '';
+  const HERE = C.child + (C.early ? ' starts here' : ' is here'), LETTER = S.child ? [...S.child][0].toUpperCase() : '';
   const ids = T.subjects.map(s => s.id), line = ids.includes(S.line) ? S.line : 'numbers';
   const stopW = S.stop ? Number(S.stop) : 0;
   const view = stopW ? 'map' : (S.progressView === 'levels' ? 'levels' : 'map');
@@ -271,7 +271,7 @@ export function vals(C, S, set, T, phone) {
   const cols = phone ? 1 : (lv.total > 30 ? 3 : 2), rows = Math.ceil(lv.total / cols);
   const lessons = view !== 'levels' || line !== 'numbers' ? [] : lv.lessons.map((x, k) => {
     const now = x.i === samNow.index, next = !!samNow.next[0] && x.id === samNow.next[0].id, open = S.progressSam === x.id;
-    return { week: k + 1, title: x.title, weight: now ? 700 : 500, hasTag: now || next, tag: now ? 'Now' : 'Next', cur: now ? 'step' : 'false', back: open || now ? '#E6ECF8' : 'transparent', top: k % rows === 0 ? '22px' : '0', bottom: k % rows === rows - 1 || k === lv.total - 1 ? '22px' : '0',
+    return { week: x.week, title: x.title, weight: now ? 700 : 500, hasTag: now || next, tag: now ? 'Now' : 'Next', cur: now ? 'step' : 'false', back: open || now ? '#E6ECF8' : 'transparent', top: k % rows === 0 ? '22px' : '0', bottom: k % rows === rows - 1 || k === lv.total - 1 ? '22px' : '0',
       dot: now ? { size: 26, bg: INK, ring: INK, mark: LETTER } : x.done ? { size: 18, bg: INK, ring: INK, mark: '' } : { size: 18, bg: '#fff', ring: INK, mark: '' }, pick: () => set({ progressSam: x.id, stop: null }) };
   });
 
@@ -297,7 +297,7 @@ export function vals(C, S, set, T, phone) {
   if (stopW >= 1 && stopW <= 13) {
     open = true;
     const st = stopsOf[line][stopW - 1], habit = line === 'habit', sam = line === 'numbers' && st.item;
-    const rowOf = p => ({ day: p.date.label, what: habit ? p.title : line === 'numbers' ? p.sub : p.title !== st.title ? p.title : `${p.min}, ${p.who === 'M' ? 'Mama' : p.who === 'P' ? 'Papa' : 'both'}`, done: p.done, notDone: !p.done, tick: () => C.toggle(p.id), tickLabel: (p.done ? 'Untick ' : 'Tick ') + p.date.dow, open: () => C.openLesson(p.id) });
+    const rowOf = p => ({ day: p.date.label, note: (p.note || '').trim(), what: habit ? p.title : line === 'numbers' ? (st.item && p.item !== st.item.id ? p.title + '. ' : '') + p.sub : p.title !== st.title ? p.title : `${p.min}, ${p.who === 'M' ? 'Mama' : p.who === 'P' ? 'Papa' : 'both'}`, done: p.done, notDone: !p.done, tick: () => C.toggle(p.id), tickLabel: (p.done ? 'Untick ' : 'Tick ') + p.date.dow, open: () => C.openLesson(p.id) });
     const groups = [['Ticked', p => p.done], ['Not ticked', p => !p.done && p.date.past], ['Coming up', p => !p.done && !p.date.past]].map(([name, f]) => ({ name, rows: st.pieces.filter(f).map(rowOf) })).filter(g => g.rows.length);
     const unit = habit ? 'habits' : 'lessons', toCome = st.pieces.filter(p => p.date.future && !p.done).length;
     d = { ...blank, when: `Week ${stopW}, ${st.range}${st.state === 'now' ? ', this week' : ''}`, title: habit ? 'Life skills' : st.title, sub: line === 'bible' && st.item ? `${st.item.sub}` : st.sub,
@@ -313,9 +313,9 @@ export function vals(C, S, set, T, phone) {
     const i = T.lib.sam.findIndex(x => x.id === S.progressSam), x = T.lib.sam[i];
     if (x) {
       open = true;
-      const k = i - S.samFrom, inTerm = k >= 0 && k < 12;
+      const k = T.weeks.findIndex((_, j) => (C.pick(j + 1, 'sam') || {}).id === x.id), inTerm = k >= 0;
       const where = i === samNow.index ? HERE : C.samDone(i) ? 'Ready' : samNow.next[0] && x.id === samNow.next[0].id ? 'Next' : 'Coming up';
-      d = { ...blank, subject: C.by.numbers, when: `Level ${x.level}, lesson ${T.lib.sam.slice(0, i + 1).filter(y => y.level === x.level).length}. ${where}`, title: x.title, sub: 'Goal: ' + x.sub, isSam: true, hasSteps: true, steps: [{ name: 'Do it', text: x.do }, { name: 'See it', text: x.see }, { name: 'Use it', text: x.use }], ready: x.ready, ...readyBits(x.id),
+      d = { ...blank, subject: C.by.numbers, when: `Level ${x.level}, lesson ${x.week}. ${where}`, title: x.title, sub: 'Goal: ' + x.sub, isSam: true, hasSteps: true, steps: [{ name: 'Do it', text: x.do }, { name: 'See it', text: x.see }, { name: 'Use it', text: x.use }], ready: x.ready, ...readyBits(x.id),
         hasJump: inTerm, jumpLabel: 'See week ' + (k + 1) + ' on the line', jump: openStop('numbers', k + 1),
         ...nav(i, 0, T.lib.sam.length - 1, j => set({ progressSam: T.lib.sam[j].id, progressLevel: T.lib.sam[j].level })) };
     }

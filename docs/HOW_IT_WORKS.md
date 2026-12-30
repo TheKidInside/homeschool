@@ -31,6 +31,19 @@ Markup is plain HTML with three additions: `{{ holes }}`, `<sc-for list="{{ x }}
 
 A lesson's name is `week-subject-day`, such as `3-numbers-2`. Ticks are kept by that name, not by date, so changing the start date moves the whole plan and its ticks together.
 
+## What a ticked lesson remembers
+
+A tick is like a receipt: it shows what was bought, even if the shop later changes its shelves. When a week's story, book, verse or maths lesson changes, `keep()` first writes down what the ticked lessons were, in `kept` (`3-bible-0.story` = `noah`). `itemOf()` reads that before it looks at the week's choice. Unticking throws the receipt away.
+
+## What counts in a percentage
+
+- Lessons before today, plus anything ticked. Today's lessons join once ticked, so a morning never starts behind.
+- A bigger week chosen part way through adds lessons from that day on. `since` holds the day.
+
+## A new term
+
+After week 13, `nextTerm()` starts a fresh record. His lists, verses, habits and maths go with him, and the finished term is put away whole in `past`, which every saved copy carries. The ready-made stories and books are the same 13 weeks again.
+
 ## Maths
 
 `samFrom` is the lesson for week 1. Week 2 is the one after it, and so on for 12 weeks; week 13 is rest. If the lessons run out, the last one repeats and another can be chosen. Lessons before `samFrom` count as done.
@@ -38,6 +51,7 @@ A lesson's name is `week-subject-day`, such as `3-numbers-2`. Ticks are kept by 
 ## Saving, and what can go wrong
 
 - Each device has its own record. Two phones do **not** sync. "Save a copy" and "Open a copy" move everything across and replace what is there.
+- Notes, `kept`, `since` and `past` were added on 30 December 2026. An older record opens without them.
 - Anything read back passes `clean()`, which drops damaged parts instead of crashing.
 - A record that cannot be read is set aside as `homeschool.v1.unreadable`, and the app says so.
 - If the device refuses to save, a black bar says so.

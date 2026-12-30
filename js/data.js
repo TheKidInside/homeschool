@@ -39,6 +39,6 @@ export const slots = [
 ];
 export const T = { subjects, lib, levels, weeks, slots };
 /** what a new family starts with. Everything here is saved on the device (see SAVED in store.js) */
-export const fresh = () => ({ start: '', child: '', samFrom: 0, size: {}, ticks: {}, skills: skills.map(k => ({ ...k })), tried: {}, added: {}, picks: {}, who: {}, known: {}, ready: {} });
+export const fresh = () => ({ start: '', child: '', samFrom: 0, size: {}, ticks: {}, skills: skills.map(k => ({ ...k })), tried: {}, added: {}, picks: {}, who: {}, known: {}, ready: {}, kept: {}, since: {}, notes: {}, past: [] });
 /** where you are on the screen; never saved */
-export const ui = () => ({ tab: 'day', week: 1, day: '1-0', sel: null, sheet: null, line: 'numbers', stop: null, skillDraft: '', skillGone: null, addKind: '', addGroup: '', addTitle: '', addSub: '' });
+export const ui = () => ({ tab: 'day', week: 1, day: '1-0', sel: null, sheet: null, line: 'numbers', stop: null, skillDraft: '', skillGone: null, addKind: '', addGroup: '', addTitle: '', addSub: '', undo: null });

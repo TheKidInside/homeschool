@@ -1,6 +1,6 @@
 // Opens with no internet. All files of one version are saved together and served together, so old and new never mix.
 // V is made from the files' contents: run  node tests/stamp.mjs  before every push (the tests check it).
-const V = 'homeschool-04b3b95312';
+const V = 'homeschool-670e04e9bc';
 const FILES = ['./', 'css/app.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', ...['app', 'render', 'store', 'core', 'data', 'plan', 'ui', 'day', 'week', 'dash', 'progress', 'settings'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });

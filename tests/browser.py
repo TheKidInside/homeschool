@@ -1,5 +1,5 @@
 """Real-browser checks with the clock fixed. python tests/browser.py <part> [url]
-parts: ipad phone states copies update update sizes safari  (each is independent; tests/run.sh runs them side by side)"""
+parts: ipad phone states record copies update sizes safari  (each is independent; tests/run.sh runs them side by side)"""
 import sys, re, json, pathlib, datetime, subprocess, threading, http.server, functools
 from playwright.sync_api import sync_playwright
 R = pathlib.Path(__file__).resolve().parents[1]; SHOTS = R/'tests'/'shots'; SHOTS.mkdir(exist_ok=True)
@@ -59,8 +59,8 @@ with sync_playwright() as p:
             w, h = (390, 844) if ph else (1180, 820); tag = part + ('-phone' if ph and part == 'safari' else ''); print(tag)
             pg = new(w, h, touch=ph)
             for n in ['Day', 'Week', 'Dashboard', 'Progress']: nav(pg, n); look(pg, f'{tag}-{n.lower()}')
-            nav(pg, 'Day'); tap(pg, '[data-page] button[aria-pressed=false][aria-label*="Bahay Kubo"]'); nav(pg, 'Dashboard'); ok('tick on Day moves the Dashboard', '40 of 52' in T(pg), T(pg))
-            pg.reload(); wait(pg); nav(pg, 'Dashboard'); ok('still ticked after closing and opening', '40 of 52' in T(pg), T(pg)); nav(pg, 'Week'); ok('Week agrees', '9 of 25' in T(pg), T(pg))
+            nav(pg, 'Day'); tap(pg, '[data-page] button[aria-pressed=false][aria-label*="Bahay Kubo"]'); nav(pg, 'Dashboard'); ok('tick on Day moves the Dashboard', '40 of 49' in T(pg), T(pg))
+            pg.reload(); wait(pg); nav(pg, 'Dashboard'); ok('still ticked after closing and opening', '40 of 49' in T(pg), T(pg)); nav(pg, 'Week'); ok('Week agrees', '9 of 25' in T(pg), T(pg))
             tap(pg, '[data-page] button:has-text("Rise and Shine")'); tap(pg, '[data-page] button:has-text("Deep and Wide")'); pg.reload(); wait(pg); nav(pg, 'Week'); ok('chosen song is saved', 'Deep and Wide' in T(pg), T(pg))
             nav(pg, 'Progress'); ok('he is on the map', 'Sample is here' in T(pg) or 'This week' in T(pg), T(pg)); tap(pg, '[data-page] button:has-text("Lists")'); tap(pg, "[data-page] button:has-text('Outside')"); look(pg, f'{tag}-lists'); tap(pg, "[aria-label='Add to Outside']")
             pg.locator('#add-title').click(); pg.keyboard.type('Fly a kite', delay=15); ok('typing keeps its place', pg.input_value('#add-title') == 'Fly a kite' and pg.evaluate("document.activeElement.id") == 'add-title', pg.input_value('#add-title')); tap(pg, "[role=dialog] button:has-text('Weather and sky')"); look(pg, f'{tag}-add'); tap(pg, 'text=Add to the list')
@@ -84,15 +84,30 @@ with sync_playwright() as p:
             pg = new(w, h, (2027, 4, 20, 9), FIX, ph)
             for n in ['Day', 'Week', 'Dashboard', 'Progress']: nav(pg, n); look(pg, f'after-{n.lower()}{s}')
             end(pg, 'after' + s)
+    if part == 'record':
+        print('records, percentages, notes, new term')
+        for ph in (False, True):
+            s = '-phone' if ph else ''; w, h = (390, 844) if ph else (1180, 820); pg = new(w, h, touch=ph); D = '[data-page] '
+            nav(pg, 'Week'); tap(pg, D+'button:has-text("Noah and the big boat")'); tap(pg, '[role=dialog] button:has-text("Jonah and the big fish")'); ok('offers undo', 'Week 3 is now Jonah and the big fish' in T(pg), T(pg)); look(pg, 'undo'+s); ok('undo is read out', pg.locator('[role=status][data-undo]').count() == 1); pg.locator('[data-undo] button').focus(); pg.clock.run_for(9000); ok('undo waits while in use', 'is now' in T(pg)); pg.evaluate('document.activeElement.blur()')
+            nav(pg, 'Dashboard'); t = T(pg); ok('ticked story keeps its name', 'Noah and the big boat\nBible \u00b7 Today' in t and 'Jonah' not in t.split('Last ticked')[1].split('S.A.M')[0], t); ok('undo goes with the page', 'is now' not in t)
+            nav(pg, 'Week'); tap(pg, D+'button:has-text("Bahay Kubo")'); tap(pg, '[role=dialog] button:has-text("Kakanin")'); tap(pg, 'button:has-text("Undo")'); ok('undo works', 'Bahay Kubo' in T(pg) and 'Kakanin' not in T(pg), T(pg)); tap(pg, D+'button:has-text("Bahay Kubo")'); tap(pg, '[role=dialog] button:has-text("Kakanin")'); pg.clock.run_for(9000); pg.wait_for_timeout(100); ok('and leaves by itself', 'is now' not in T(pg), T(pg))
+            nav(pg, 'Day'); tap(pg, D+'button[aria-label*="Noah and the big boat"]:not([aria-pressed])'); pg.locator('#day-note').click(); pg.keyboard.type('He asked where the fish slept', delay=5); ok('note keeps its place', pg.input_value('#day-note') == 'He asked where the fish slept'); look(pg, 'note'+s); pg.reload(); wait(pg)
+            nav(pg, 'Progress'); tap(pg, D+'button:has-text("Bible")'); tap(pg, D+'button[aria-label^="Week 3:"]' if ph else D+'button[aria-label^="Bible, week 3"]'); ok('note is on Progress, old name beside the new', 'where the fish slept' in T(pg), T(pg)); look(pg, 'note-progress'+s); end(pg, 'record'+s)
+            for now, tag in (((2027, 1, 4, 7), 'first-morning'), ((2027, 1, 3, 9), 'day-before')):
+                pg = new(w, h, now, touch=ph, data=json.dumps({**json.loads(FIX), 'ticks': {}, 'ready': {}, 'known': {}})); nav(pg, 'Dashboard'); t = T(pg); ok(tag+': no 0%', '0%' not in t and ('3\nlessons today' in t if tag[0] == 'f' else '1\nday until you start' in t), t); look(pg, tag+s); end(pg, tag+s)
+            pg = new(w, h, (2027, 4, 6, 9), touch=ph); nav(pg, 'Dashboard'); tap(pg, 'button:has-text("Start a new term")'); ok('new term offers the Monday after and the next maths', pg.input_value('#set-start') == '2027-04-05' and 'Break apart 8 and 9' in pg.evaluate("document.querySelector('#set-sam').selectedOptions[0].text"), T(pg)); look(pg, 'new-term'+s)
+            pg.fill('#set-start', '2027-03-29'); tap(pg, 'button:has-text("Start the new term")'); ok('not inside the old term', 'after the last term' in T(pg), T(pg)); pg.fill('#set-start', '2027-04-05'); tap(pg, 'button:has-text("Start the new term")'); ok('week 1 is fresh', '0 of 13 ticked' in T(pg), T(pg)); nav(pg, 'Day'); ok('today is Tuesday of week 1', 'Tuesday 6 April' in T(pg) and '3/3' not in T(pg), T(pg))
+            r = pg.evaluate("JSON.parse(localStorage.getItem('homeschool.v1'))"); ok('old term is saved', len(r['past']) == 1 and len(r['past'][0]['ticks']) > 39 and not r['ticks'], r); nav(pg, 'Dashboard'); tap(pg, '[aria-label=Settings]'); tap(pg, 'text=Go back to what was here'); tap(pg, '[aria-label=Close]'); nav(pg, 'Dashboard'); ok('can go back to the old term', 'The term is finished' in T(pg), T(pg)); end(pg, 'new term'+s)
+        pg = new(320, 568); nav(pg, 'Week'); ok('week sizes fit a small phone', pg.evaluate("[...document.querySelectorAll('[aria-label=\"Week size\"] button')].every(b => b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1)")); end(pg, 'small')
     if part == 'copies':
         print('copies, two tabs, midnight, full, offline')
         # a copy moves to a second device
         A = new(1180, 820); tap(A, '[aria-label=Settings]')
         with A.expect_download() as d: tap(A, 'button:has-text("Save a copy")')
-        f = SHOTS/'copy.json'; d.value.save_as(f); B = new(390, 844, data=None, touch=True); B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(300); nav(B, 'Dashboard'); ok('copy opens on another device', '39 of 52' in T(B), T(B))
+        f = SHOTS/'copy.json'; d.value.save_as(f); B = new(390, 844, data=None, touch=True); B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(300); nav(B, 'Dashboard'); ok('copy opens on another device', '39 of 48' in T(B), T(B))
         tap(B, '[aria-label=Settings]'); (SHOTS/'bad.json').write_text('{"a":1}'); B.set_input_files('input[type=file]', str(SHOTS/'bad.json')); B.wait_for_timeout(200); ok('wrong file changes nothing', 'Nothing was changed' in T(B), T(B)); tap(B, 'text=OK')
         B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(200); ok('asks before replacing', 'Replace what is on this device' in T(B), T(B)); tap(B, '[role=alert] button:has-text("Replace")'); ok('can go back', 'Go back to what was here' in T(B), T(B)); tap(B, 'text=Go back to what was here'); B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(200); tap(B, '[role=alert] button:has-text("Replace")'); ok('focus is in the panel, not behind it', B.evaluate("document.querySelector('nav').inert && document.querySelector('[role=dialog]').contains(document.activeElement)")); tap(B, '[aria-label=Close]'); nav(B, 'Day'); tap(B, '[data-page] button[aria-pressed=false][aria-label*="Bahay Kubo"]'); nav(B, 'Dashboard'); tap(B, '[aria-label=Settings]'); ok('no going back over later ticks', 'Go back to what was here' not in T(B), T(B)); B.select_option('#set-sam', '5'); B.set_input_files('input[type=file]', str(f)); B.wait_for_timeout(200); tap(B, '[role=alert] button:has-text("Replace")'); ok('maths list shows what is saved', B.input_value('#set-sam') == '18', B.input_value('#set-sam')); end(B, 'copy')
-        P = A.context.new_page(); P.clock.install(time=datetime.datetime(2027, 1, 20, 9)); P.goto(URL); wait(P); tap(P, '[data-page] button[aria-pressed=false][aria-label*="Bahay Kubo"]'); A.wait_for_timeout(200); A.keyboard.press('Escape'); nav(A, 'Dashboard'); ok('a second tab stays in step', '40 of 52' in T(A), T(A)); end(A, 'two tabs')
+        P = A.context.new_page(); P.clock.install(time=datetime.datetime(2027, 1, 20, 9)); P.goto(URL); wait(P); tap(P, '[data-page] button[aria-pressed=false][aria-label*="Bahay Kubo"]'); A.wait_for_timeout(200); A.keyboard.press('Escape'); nav(A, 'Dashboard'); ok('a second tab stays in step', '40 of 49' in T(A), T(A)); end(A, 'two tabs')
         # midnight
         M = new(1180, 820, (2027, 1, 20, 23, 58)); M.clock.run_for(4 * 60 * 1000); M.wait_for_timeout(200); ok('moves to the new day at midnight', 'Thursday 21 January' in T(M), T(M)); end(M, 'midnight')
         # full disk

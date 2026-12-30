@@ -10,7 +10,7 @@ const cut = 'display:block;white-space:nowrap;overflow:hidden;text-overflow:elli
 
 const seg = `<div role="group" aria-label="Show figures for" style="display:flex;gap:4px;padding:4px;border-radius:14px;background:${K.fill}"><sc-for list="{{ dash.scopes }}" as="o"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex:1;height:44px;border:0;border-radius:10px;background:{{ o.bg }};color:{{ o.fg }};font-size:15px;font-weight:600;cursor:pointer">{{ o.name }}</button></sc-for></div>`;
 
-const hero = big => `<div style="display:flex;align-items:flex-end;gap:14px;margin-top:${big ? 16 : 12}px"><span style="font-size:${big ? 72 : 64}px;line-height:${big ? 72 : 64}px;font-weight:700;letter-spacing:-.04em">{{ dash.pct }}%</span><span style="font-size:16px;line-height:22px;font-weight:600;padding-bottom:6px">{{ dash.count }}<span style="display:block;font-size:14px;line-height:20px;font-weight:400;color:${K.soft}">{{ dash.when }}</span></span></div>
+const hero = big => `<div style="display:flex;align-items:flex-end;gap:14px;margin-top:${big ? 16 : 12}px"><span style="font-size:${big ? 72 : 64}px;line-height:${big ? 72 : 64}px;font-weight:700;letter-spacing:-.04em">{{ dash.pct }}</span><span style="font-size:16px;line-height:22px;font-weight:600;padding-bottom:6px">{{ dash.count }}<span style="display:block;font-size:14px;line-height:20px;font-weight:400;color:${K.soft}">{{ dash.when }}</span></span></div>
 <div aria-hidden="true" style="height:12px;border-radius:6px;background:${K.fill};margin-top:12px;overflow:hidden"><div style="height:12px;border-radius:6px;background:${K.ink};width:{{ dash.width }}"></div></div>
 <p style="margin:8px 0 0;font-size:14px;line-height:20px;color:${K.soft}">{{ dash.rest }}</p>`;
 
@@ -24,7 +24,7 @@ const row = inner => `<div style="display:flex;align-items:center;gap:4px;border
 
 const notRows = `<sc-if value="{{ dash.hasNot }}"><sc-for list="{{ dash.not }}" as="p">${row(lesson('p') + tick('p'))}</sc-for></sc-if><sc-if value="{{ dash.noNot }}"><p style="margin:0;padding:14px 0;border-top:1px solid ${K.line};font-size:15px;line-height:20px">{{ dash.noNotText }}</p></sc-if>`;
 const lastRows = `<sc-for list="{{ dash.last }}" as="p">${row(lesson('p') + `<sc-if value="{{ p.just }}">${tick('p')}</sc-if><sc-if value="{{ p.notJust }}">${chevron}</sc-if>`)}</sc-for><sc-if value="{{ dash.noLast }}"><p style="margin:0;padding:14px 0;border-top:1px solid ${K.line};font-size:15px">Nothing ticked yet.</p></sc-if>`;
-const nextRows = `<sc-for list="{{ dash.next }}" as="p">${row(lesson('p', chevron))}</sc-for><sc-if value="{{ dash.noNext }}"><p style="margin:0;padding:14px 0;border-top:1px solid ${K.line};font-size:15px">{{ dash.noNextText }}</p></sc-if>`;
+const nextRows = `<sc-for list="{{ dash.next }}" as="p">${row(lesson('p', chevron))}</sc-for><sc-if value="{{ dash.noNext }}"><p style="margin:0;padding:14px 0;border-top:1px solid ${K.line};font-size:15px">{{ dash.noNextText }}</p></sc-if><sc-if value="{{ dash.over }}"><button type="button" onClick="{{ dash.newTerm }}" style="width:calc(100% - 4px);height:48px;margin:0 4px 12px 0;border:0;border-radius:12px;background:${K.ink};color:#fff;font-size:16px;font-weight:600;cursor:pointer">Start a new term</button></sc-if>`;
 
 const sam = `<button type="button" onClick="{{ dash.openSam }}" aria-label="{{ dash.samLabel }}" style="${press};display:block;width:100%">
 <span style="display:flex;align-items:center;gap:10px">${tile('dash.maths', 32)}<span style="font-size:17px;font-weight:600;flex:1">S.A.M maths</span><span style="color:#8A8C96">${ic(I.right, 18)}</span></span>
@@ -63,9 +63,9 @@ export const phone = `<div data-scroll style="flex:1;min-height:0;overflow-y:aut
 <div style="padding:16px;display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;align-items:center;justify-content:space-between"><h1 style="margin:0;font-size:28px;line-height:34px;font-weight:700">Dashboard</h1><button type="button" onClick="{{ openSettings }}" aria-label="Settings" style="width:44px;height:44px;margin:-5px 0;border:0;border-radius:50%;background:#fff;display:grid;place-items:center;cursor:pointer;color:${K.ink}">${ic(I.gear, 22)}</button></div>
 ${card(seg + hero(false) + subjects(56), 'padding:12px 16px 8px')}
-${card(head('Last ticked') + lastRows, 'padding:14px 8px 4px 16px')}
-${card(head('Not ticked', '{{ dash.notSide }}') + notRows + `<sc-if value="{{ dash.more }}"><button type="button" onClick="{{ dash.toggleAll }}" aria-expanded="{{ dash.all }}" style="width:100%;height:48px;border:0;border-top:1px solid ${K.line};background:none;font-size:15px;font-weight:600;color:${K.ink};cursor:pointer">{{ dash.moreText }}</button></sc-if>`, 'padding:14px 8px 4px 16px')}
 ${card(head('Next', '{{ dash.nextSide }}') + nextRows, 'padding:14px 8px 4px 16px')}
+${card(head('Not ticked', '{{ dash.notSide }}') + notRows + `<sc-if value="{{ dash.more }}"><button type="button" onClick="{{ dash.toggleAll }}" aria-expanded="{{ dash.all }}" style="width:100%;height:48px;border:0;border-top:1px solid ${K.line};background:none;font-size:15px;font-weight:600;color:${K.ink};cursor:pointer">{{ dash.moreText }}</button></sc-if>`, 'padding:14px 8px 4px 16px')}
+${card(head('Last ticked') + lastRows, 'padding:14px 8px 4px 16px')}
 ${card(sam, 'padding:14px 16px')}
 ${card(chart(80), 'padding:14px 16px')}
 ${card(verses, 'padding:14px 8px 4px 16px')}
@@ -75,19 +75,19 @@ ${card(habit, 'padding:8px 16px')}
 export function vals(C, S, set, T, phone) {
   const wk = C.weekNow, isWeek = S.dashScope === 'week';
   const n = (k, one) => k + ' ' + one + (k === 1 ? '' : 's');
-  const upTo = (w, s) => C.count(C.pieces(w).filter(p => (!p.date.future || p.done) && (!s || p.s === s)));
+  const upTo = (w, s) => C.count(C.pieces(w).filter(p => (p.date.past || p.done) && (!s || p.s === s)));
   const now = s => isWeek ? upTo(wk, s) : C.soFar(s);
   const fig = now();
   const missed = C.notTicked().filter(p => !isWeek || p.w === wk);
-  const today = fig.left - missed.length;
-  const toCome = C.weekStats(wk).planned - upTo(wk).planned;
+  const onToday = C.pieces(wk).filter(p => p.counted && p.date.isToday && !p.done), today = onToday.length;
+  const toCome = C.weekStats(wk).planned - upTo(wk).planned - today;
   const restBits = [];
   if (missed.length) restBits.push(missed.length + ' not ticked');
   if (today) restBits.push(today + ' on today\u2019s list');
   if (isWeek && toCome) restBits.push(toCome + ' still to come');
   const scopes = [['week', 'This week'], ['term', 'Term so far']].map(([id, name]) => ({ name, on: S.dashScope === id, bg: S.dashScope === id ? '#fff' : 'transparent', fg: S.dashScope === id ? '#17181C' : '#4A4C55', pick: () => set({ dashScope: id }) }));
   const subjects = T.subjects.filter(s => s.id !== 'habit').map(s => {
-    const c = now(s.id), count = c.planned ? c.done + ' of ' + c.planned + ' ticked' : 'Later this week';
+    const c = now(s.id), count = c.planned ? c.done + ' of ' + c.planned + ' ticked' : C.early ? 'Not started' : onToday.some(p => p.s === s.id) ? 'Today' : 'Later this week';
     return { ...s, count, pct: c.planned ? c.pct + '%' : '', width: c.pct + '%', label: s.name + ', ' + count + '. Open its line', open: () => C.openLine(s.id) };
   });
   const when = p => p.date.isToday ? 'Today' : p.date.short;
@@ -100,10 +100,10 @@ export function vals(C, S, set, T, phone) {
   const next = C.comingUp(Math.min(4, Math.max(2, today))).map(item);
 
   const hab = [];
-  for (let w = 1; w <= wk; w++) hab.push(...C.pieces(w).filter(p => p.s === 'habit' && !p.date.future && (!isWeek || w === wk)));
-  const habitDays = hab.filter(p => p.done).length + ' of ' + hab.length + ' ticked';
+  for (let w = 1; w <= wk; w++) hab.push(...C.pieces(w).filter(p => p.s === 'habit' && (p.date.past || p.done) && (!isWeek || w === wk)));
+  const habitDays = hab.length ? hab.filter(p => p.done).length + ' of ' + hab.length + ' ticked' : C.early ? 'Not started' : 'Every day, from today';
   const habitWeek = C.pieces(wk).filter(p => p.s === 'habit');
-  const habitDots = [0, 1, 2, 3, 4, 5, 6].map(d => { const hs = habitWeek.filter(x => x.d === d), k = hs.filter(x => x.done).length, date = C.date(wk, d); return k && k < hs.length ? { bg: 'linear-gradient(90deg,#EDB40E 50%,#fff 50%)', border: '1px solid #EDB40E' } : k ? { bg: '#EDB40E', border: '0' } : date.future ? { bg: 'transparent', border: '1px dashed #8A8C96' } : { bg: '#DADCE2', border: '0' }; });
+  const habitDots = [0, 1, 2, 3, 4, 5, 6].map(d => { const hs = habitWeek.filter(x => x.d === d), k = hs.filter(x => x.done).length, date = C.date(wk, d); return k && k < hs.length ? { bg: 'linear-gradient(90deg,#EDB40E 50%,#fff 50%)', border: '1px solid #EDB40E' } : k ? { bg: '#EDB40E', border: '0' } : date.future || date.isToday ? { bg: 'transparent', border: '1px dashed #8A8C96' } : { bg: '#DADCE2', border: '0' }; });
 
   const lvName = id => id === '1' ? 'Level 1' : id;
   const sm = C.sam(), lv = sm.level;
@@ -125,16 +125,16 @@ export function vals(C, S, set, T, phone) {
     .map(v => { const k = !!S.known[v.id]; return { ref: v.ref, text: v.text, done: k, notDone: !k, tick: () => C.setKnown(v.id), tickLabel: v.ref + ' known by heart' }; });
 
   return {
-    scopes, subjects, pct: fig.pct, width: fig.pct + '%',
-    count: fig.planned ? fig.done + ' of ' + fig.planned + ' lessons ticked' : 'Nothing to tick yet',
-    when: C.early ? 'Starts ' + C.date(1, 0).label : isWeek ? 'Week ' + wk + ', Monday to today' : 'Weeks 1 to ' + wk + ', up to today',
-    rest: restBits.join(' \u00b7 ') || (fig.planned ? 'All ticked up to today' : ''),
+    scopes, subjects, pct: fig.planned ? fig.pct + '%' : C.early && T.daysLeft > 0 ? String(T.daysLeft) : String(today), width: fig.pct + '%',
+    count: fig.planned ? fig.done + ' of ' + fig.planned + ' lessons ticked' : C.early ? (T.daysLeft > 0 ? (T.daysLeft === 1 ? 'day' : 'days') + ' until you start' : 'Nothing to tick yet') : today === 1 ? 'lesson today' : 'lessons today',
+    when: C.early ? 'Starts ' + C.date(1, 0).label : !fig.planned ? 'Week ' + wk + ' starts here' : isWeek ? 'Week ' + wk + ', Monday to today' : wk === 1 ? 'Week 1, up to today' : 'Weeks 1 to ' + wk + ', up to today',
+    rest: fig.planned ? restBits.join(' \u00b7 ') || 'All ticked up to today' : '',
     habit: C.by.habit, habitTitle: 'Life skills', habitDays, habitDots, habitLabel: 'Life skills, ' + habitDays + '. Open its line', openHabit: () => C.openLine('habit'),
     not: missed.slice(0, cap).map(p => ({ ...item(p), tick: flip(p.id) })), hasNot: missed.length > 0, noNot: !missed.length, noNotText: fig.planned ? 'Every lesson before today is ticked.' : 'Nothing here yet.',
     notFlex: missed.length ? '1.25 1 0' : '0 0 auto',
     notSide: missed.length ? n(missed.length, 'lesson') + ' before today' : '',
     more: phone && missed.length > 4, all: !!S.dashAll, moreText: S.dashAll ? 'Show fewer' : 'Show all ' + missed.length, toggleAll: () => set({ dashAll: !S.dashAll }),
-    last, noLast: !last.length, next, noNext: !next.length,
+    over: C.over, newTerm: T.newTerm, last, noLast: !last.length, next, noNext: !next.length,
     noNextText: C.over ? 'The term is finished.' : 'Nothing left this week or next.',
     nextSide: today ? today + ' on today\u2019s list' : '',
     maths: C.by.numbers, samCount, samWidth: lv.pct + '%', samNow: sm.now ? sm.now.title : 'All lessons finished', samNext: sm.next[0] ? sm.next[0].title : 'Nothing after this',

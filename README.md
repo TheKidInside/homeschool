@@ -4,7 +4,7 @@ A calm 13-week homeschool planner for one child: what to do today, what is plann
 
 **Open it:** https://thekidinside.github.io/homeschool/
 
-- **Day**: today's lessons, ticked as you go.
+- **Day**: today's lessons, ticked as you go, with a note for what he said or noticed.
 - **Week**: stories, books, verses, songs and maths for the week, all changeable.
 - **Dashboard**: percentages, what was ticked and what was not.
 - **Progress**: thirteen weeks per subject, plus lists you can add to.
